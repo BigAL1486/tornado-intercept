@@ -1,0 +1,149 @@
+/* Chase-footage overlay: sparse, edge-anchored type with shadows instead of panels. Amber is the only accent, red only for danger. */
+html.ti-nocursor, html.ti-nocursor * { cursor: none !important; }
+
+.ti-hud {
+  --sans: Overpass, 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'Overpass Mono', ui-monospace, Menlo, Consolas, monospace;
+  --ink: #f3eddd; --dim: rgba(243, 237, 221, 0.66); --faint: rgba(243, 237, 221, 0.4);
+  --amber: #ffb23d; --red: #ff4c3c;
+  --sh: 0 0 0.45em rgba(4, 5, 5, 0.78), 0 0.05em 0.1em rgba(0, 0, 0, 0.95), 0 0 1.5em rgba(0, 0, 0, 0.5);
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; user-select: none; -webkit-user-select: none;
+  font: 400 1em/1.25 var(--sans); font-size: clamp(12px, 1.1vw, 46px); color: var(--ink); text-shadow: var(--sh);
+  -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums;
+}
+.ti-hud.is-hidden { display: none; }
+.ti-hud * { box-sizing: border-box; }
+.ti-hud button {
+  pointer-events: auto; font: inherit; color: inherit; text-shadow: inherit; background: none; border: 0; padding: 0.25em 0.1em; margin: 0; cursor: pointer;
+  letter-spacing: inherit; text-transform: inherit; -webkit-tap-highlight-color: transparent;
+}
+.ti-hud button:hover { color: var(--amber); }
+.ti-hud button:focus-visible { outline: 1px solid var(--amber); outline-offset: 0.25em; }
+.ti-hud .lbl { font-size: 0.8em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+.ti-hud .num { font-family: var(--mono); font-weight: 700; letter-spacing: -0.01em; }
+.ti-hud .unit { font-size: 0.72em; color: var(--dim); font-weight: 600; letter-spacing: 0.06em; margin-left: 0.3em; }
+.ti-hud .amber { color: var(--amber); }
+.ti-hud .red { color: var(--red); }
+
+/* sections fade with the game state */
+.ti-hud .drv { transition: opacity 0.3s linear; }
+.ti-hud:not(.is-drive) .drv, .ti-hud.is-orbit .drv, .ti-hud.is-over .drv { opacity: 0; visibility: hidden; transition: opacity 0.3s linear, visibility 0s linear 0.3s; }
+.ti-hud.is-orbit .util, .ti-hud.is-orbit .keys { opacity: 0; visibility: hidden; }
+
+/* utility row, top left */
+.ti-hud .util { position: absolute; left: 1.6em; top: 1.2em; display: flex; gap: 1.3em; align-items: baseline; font-size: 0.86em; letter-spacing: 0.15em; text-transform: uppercase; font-weight: 600; color: var(--dim); }
+.ti-hud .util button { color: var(--dim); }
+.ti-hud .util .sep { display: none; }
+.ti-hud .util kbd { font: inherit; font-family: var(--mono); color: var(--faint); margin-left: 0.4em; letter-spacing: 0; }
+.ti-hud .keys { position: absolute; left: 1.6em; top: 3.6em; font-size: 0.86em; line-height: 1.7; opacity: 0; visibility: hidden; transition: opacity 0.2s linear, visibility 0s linear 0.2s; }
+.ti-hud .keys.on { opacity: 1; visibility: visible; transition: opacity 0.2s linear; }
+.ti-hud .keys div { display: grid; grid-template-columns: 7.4em auto; column-gap: 0.8em; white-space: nowrap; }
+.ti-hud .keys b { font-family: var(--mono); font-weight: 700; color: var(--amber); letter-spacing: 0.04em; }
+.ti-hud .keys span { color: var(--ink); }
+.ti-hud .keys .lbl { margin-bottom: 0.4em; display: block; }
+
+/* opening: no title wall, one small word */
+.ti-hud .intro { position: absolute; inset: 0; transition: opacity 0.6s linear; }
+.ti-hud .intro.leaving { opacity: 0; }
+.ti-hud .intro.gone { display: none; }
+.ti-hud .go { position: absolute; left: 50%; bottom: 4.2%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.55em; }
+.ti-hud .go button { font-size: 1.9em; font-weight: 700; letter-spacing: 0.34em; padding: 0.15em 0 0.15em 0.34em; text-transform: uppercase; }
+.ti-hud .go i { display: block; width: 10em; height: 1px; background: rgba(243, 237, 221, 0.75); box-shadow: 0 0 0.4em rgba(0, 0, 0, 0.6); }
+.ti-hud .go span { font-size: 0.9em; letter-spacing: 0.12em; color: rgba(243, 237, 221, 0.82); font-weight: 600; }
+.ti-hud .cap { position: absolute; left: 1.8em; bottom: 1.7em; display: flex; flex-direction: column; gap: 0.25em; padding-left: 0.9em; border-left: 2px solid var(--amber); }
+.ti-hud .cap b { font-size: 0.95em; letter-spacing: 0.24em; font-weight: 700; text-transform: uppercase; }
+.ti-hud .cap span { font-size: 0.8em; color: var(--dim); letter-spacing: 0.04em; }
+
+/* score and probes, top right */
+.ti-hud .score { position: absolute; right: 1.9em; top: 1.1em; text-align: right; }
+.ti-hud .score .big { font-size: 2.5em; line-height: 1.05; display: block; }
+.ti-hud .score .best { font-size: 0.8em; color: var(--dim); letter-spacing: 0.08em; margin-top: 0.1em; display: block; }
+.ti-hud .score .best .num { font-weight: 600; color: var(--ink); }
+.ti-hud .probes { display: flex; gap: 0.5em; justify-content: flex-end; align-items: center; margin-top: 0.7em; }
+.ti-hud .probes .lbl { margin-right: 0.5em; }
+.ti-hud .probes i { width: 0.6em; height: 0.6em; transform: rotate(45deg); background: var(--amber); box-shadow: 0 0 0.3em rgba(0, 0, 0, 0.7); transition: opacity 0.2s linear, background 0.2s linear; }
+.ti-hud .probes i.used { background: transparent; box-shadow: inset 0 0 0 1px var(--faint); }
+.ti-hud .awards { position: absolute; right: 1.9em; top: 9em; display: flex; flex-direction: column; align-items: flex-end; gap: 0.35em; pointer-events: none; }
+.ti-hud .award { white-space: nowrap; font-size: 0.9em; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; }
+.ti-hud .award b { font-family: var(--mono); font-weight: 700; color: var(--amber); margin-right: 0.5em; letter-spacing: 0; font-size: 1.15em; }
+
+/* map and vortex readout, bottom left */
+.ti-hud .mapw { position: absolute; left: 1.7em; bottom: 1.5em; display: flex; align-items: flex-end; gap: 1.1em; }
+.ti-hud .mapw canvas { width: 14.5em; height: 14.5em; display: block; filter: drop-shadow(0 0 0.4em rgba(0, 0, 0, 0.55)); }
+.ti-hud .ro { padding-bottom: 0.7em; display: flex; flex-direction: column; gap: 0.1em; }
+.ti-hud .ro .d { font-size: 2.1em; line-height: 1.1; }
+.ti-hud .ro .b { font-family: var(--mono); font-weight: 500; font-size: 1.05em; letter-spacing: 0.04em; }
+.ti-hud .ro .c { margin-top: 0.5em; font-size: 0.82em; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--dim); }
+.ti-hud .ro .c .num { color: var(--ink); font-size: 1.25em; letter-spacing: 0; margin-left: 0.3em; }
+
+/* speed, wind, pressure, bottom right */
+.ti-hud .gauges { position: absolute; right: 1.9em; bottom: 1.5em; width: 12.5em; text-align: right; }
+.ti-hud .spd { line-height: 0.95; }
+.ti-hud .spd .num { font-size: 4.4em; }
+.ti-hud .spd .unit { font-size: 1em; }
+.ti-hud .gr { margin-top: 0.85em; }
+.ti-hud .gr .row { display: flex; justify-content: space-between; align-items: baseline; }
+.ti-hud .gr .num { font-size: 1.45em; }
+.ti-hud .gr .unit { font-size: 0.78em; }
+.ti-hud .gauge { position: relative; height: 0.6em; margin-top: 0.2em; }
+.ti-hud .gauge::before { content: ''; position: absolute; left: 0; right: 0; top: 0.28em; height: 1px; background: rgba(243, 237, 221, 0.38); box-shadow: 0 0 0.3em rgba(0, 0, 0, 0.7); }
+.ti-hud .gauge b, .ti-hud .gauge i { position: absolute; top: 0; width: 1px; height: 0.58em; left: 0; will-change: transform; }
+.ti-hud .gauge b { background: var(--ink); }
+.ti-hud .gauge i { background: var(--amber); width: 2px; }
+
+/* centre: traction warning, intercept hint, message line */
+.ti-hud .warn { position: absolute; left: 0; right: 0; top: 23%; text-align: center; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3em; opacity: 0; transition: opacity 0.18s linear; padding-left: 0.3em; }
+.ti-hud .warn.on { opacity: 1; }
+.ti-hud .warn.w1 { font-size: 1.5em; color: var(--amber); }
+.ti-hud .warn.w2 { font-size: 3em; color: var(--red); letter-spacing: 0.34em; animation: ti-blink 0.7s steps(1) infinite; }
+@keyframes ti-blink { 50% { opacity: 0.55; } }
+.ti-hud .hint { position: absolute; left: 0; right: 0; top: 66%; display: flex; align-items: center; justify-content: center; gap: 0.8em; opacity: 0; transition: opacity 0.2s linear; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; font-size: 1.05em; }
+.ti-hud .hint.on { opacity: 1; }
+.ti-hud .hint svg { width: 1.7em; height: 1.7em; flex: none; transform: rotate(-90deg); overflow: visible; }
+.ti-hud .hint circle { fill: none; stroke-width: 2; }
+.ti-hud .hint .t { stroke: rgba(243, 237, 221, 0.35); }
+.ti-hud .hint .f { stroke: var(--amber); stroke-dasharray: 100; stroke-dashoffset: 100; }
+.ti-hud .hint .num { font-weight: 700; margin: 0 0.15em; letter-spacing: 0; font-size: 1.15em; }
+.ti-hud .hint .k { color: var(--dim); font-weight: 600; }
+.ti-hud .msg { position: absolute; left: 0; right: 0; bottom: 6.8%; text-align: center; font-size: 1.25em; letter-spacing: 0.02em; opacity: 0; transition: opacity 0.35s linear; padding: 0 22em; }
+.ti-hud .msg.on { opacity: 1; }
+.ti-hud .msg.k-warn { color: var(--amber); }
+
+/* vortex off-screen pointer */
+.ti-hud .off { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.2s linear; }
+.ti-hud .off.on { opacity: 1; }
+.ti-hud .off svg { position: absolute; left: -0.9em; top: -0.9em; width: 1.8em; height: 1.8em; overflow: visible; }
+.ti-hud .off .lab { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-family: var(--mono); font-weight: 700; font-size: 0.9em; letter-spacing: 0.04em; white-space: nowrap; }
+
+/* slow motion mark */
+.ti-hud .slow { position: absolute; right: 1.9em; bottom: 1.5em; font-family: var(--mono); font-weight: 700; font-size: 1.1em; letter-spacing: 0.08em; color: var(--dim); opacity: 0; transition: opacity 0.3s linear; }
+.ti-hud.is-orbit .slow { opacity: 1; }
+/* the dash and laptop already carry these instruments */
+.ti-hud .mapw canvas, .ti-hud .gauges { transition: opacity 0.3s linear; }
+.ti-hud.is-cab .mapw canvas, .ti-hud.is-cab .gauges { opacity: 0; }
+.ti-hud.is-cab .mapw canvas { position: absolute; }
+
+/* summary: results over the live footage */
+.ti-hud .sum { position: absolute; right: 5.5em; top: 50%; width: 25em; transform: translateY(-50%); opacity: 0; visibility: hidden; transition: opacity 0.45s linear, visibility 0s linear 0.45s; padding-left: 1.3em; border-left: 2px solid var(--amber); }
+.ti-hud .sum.on { opacity: 1; visibility: visible; transition: opacity 0.45s linear; }
+.ti-hud .sum h2 { margin: 0; font-size: 0.9em; letter-spacing: 0.3em; text-transform: uppercase; font-weight: 700; }
+.ti-hud .sum .tot { display: block; font-size: 4.2em; line-height: 1.05; margin-top: 0.1em; }
+.ti-hud .sum .bst { font-size: 0.85em; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--dim); }
+.ti-hud .sum .bst .num { color: var(--ink); font-weight: 600; letter-spacing: 0; margin-left: 0.3em; }
+.ti-hud .sum .bst b { color: var(--amber); margin-left: 1em; font-weight: 700; }
+.ti-hud .sum dl { margin: 1.1em 0 0; padding: 0.7em 0; border-top: 1px solid rgba(243, 237, 221, 0.4); border-bottom: 1px solid rgba(243, 237, 221, 0.4); display: grid; grid-template-columns: auto 1fr auto; column-gap: 1.2em; row-gap: 0.35em; font-size: 0.95em; }
+.ti-hud .sum dt { font-weight: 600; letter-spacing: 0.06em; }
+.ti-hud .sum dd { margin: 0; }
+.ti-hud .sum .r { display: contents; }
+.ti-hud .sum .r[hidden] { display: none; }
+.ti-hud .sum dd.m { font-family: var(--mono); color: rgba(243, 237, 221, 0.82); font-size: 0.9em; align-self: center; }
+.ti-hud .sum dd.p { font-family: var(--mono); font-weight: 700; text-align: right; }
+.ti-hud .sum .act { margin-top: 1em; display: flex; align-items: baseline; gap: 1.2em; }
+.ti-hud .sum .act button { font-size: 1.25em; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--amber); padding-left: 0; }
+.ti-hud .sum .act button:hover { color: var(--ink); }
+.ti-hud .sum .act span { font-size: 0.8em; letter-spacing: 0.12em; color: var(--dim); text-transform: uppercase; font-family: var(--mono); }
+
+@media (max-width: 1100px) { .ti-hud .msg { padding: 0 12em; bottom: 15%; } }
+@media (prefers-reduced-motion: reduce) {
+  .ti-hud *, .ti-hud *::before { transition-duration: 0.01s !important; transition-delay: 0s !important; animation: none !important; }
+}

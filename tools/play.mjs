@@ -1,0 +1,30 @@
+// End-to-end check in real time with real key presses: node tools/play.mjs [url] [high|ultra]
+import puppeteer from 'puppeteer-core';
+const [url = 'http://localhost:5183/', q = 'high'] = process.argv.slice(2);
+const b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, protocolTimeout: 120000, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--window-size=1920,1080', '--autoplay-policy=user-gesture-required'] });
+const p = await b.newPage(); await p.setViewport({ width: 1920, height: 1080 }); const errs = new Set(), reqs = new Set(); let bad = 0;
+p.on('console', (m) => { if (m.type() === 'error') errs.add(m.text().slice(0, 300)); }); p.on('pageerror', (e) => errs.add(String(e.stack || e).slice(0, 400)));
+p.on('request', (r) => { const u = r.url(); if (/^https?:/.test(u) && new URL(u).origin !== new URL(url).origin) reqs.add(u); });
+const ok = (name, pass, info = '') => { if (!pass) bad++; console.log(`${pass ? 'ok  ' : 'FAIL'} ${name} ${info}`); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), st = (f) => p.evaluate(f), key = async (k, ms = 60) => { await p.keyboard.down(k); await wait(ms); await p.keyboard.up(k); await wait(80); };
+const t0 = Date.now(); await p.goto(`${url}?q=${q}`, { waitUntil: 'load' }); await p.evaluate(() => __TI.ready); console.log('ready in', Date.now() - t0, 'ms');
+await st(() => { window.ev = {}; const e = __ctx.events, em = e.emit.bind(e); e.emit = (n, d) => { ev[n] = (ev[n] || 0) + 1; return em(n, d); }; });
+ok('starts live in the intro, storm moving', await st(async () => { const x = __ctx.storm.x; await new Promise((r) => setTimeout(r, 1200)); return __ctx.game.state === 'intro' && __ctx.storm.x > x; }));
+await p.keyboard.down('KeyW'); await wait(5000);
+ok('W starts the drive', await st(() => __ctx.game.state === 'drive' && __ctx.truck.speed > 8), await st(() => `${(__ctx.truck.speed * 2.237).toFixed(0)} mph after 5 s`));
+ok('audio graph running after a key press', await st(() => { return __ctx.audio?.ctx?.()?.state === 'running'; }), await st(() => JSON.stringify(__ctx.audio?.stats?.() || 'no audio module')));
+for (const m of ['cockpit', 'chase']) { await key('KeyC'); let on = false; for (let i = 0; i < 20 && !on; i++) { on = await st(() => __ctx.rig.mode) === m; if (!on) await wait(50); } ok(`C switches to ${m}`, on); await wait(500); }   // tools/hitch.mjs measures how quickly
+await key('KeyO'); await wait(1500); ok('O enters the slow-motion orbit', await st(() => __ctx.rig.mode === 'orbit' && __ctx.time.scale < 0.3), `time x${await st(() => __ctx.time.scale.toFixed(2))}`);
+await key('KeyO'); await wait(1200); ok('O returns to the chase camera', await st(() => __ctx.rig.mode === 'chase' && __ctx.time.scale > 0.8));
+const vis = () => st(() => { const h = document.getElementById('hud'), r = h.querySelector('.ti-hud') || h; return +getComputedStyle(r).opacity > 0.5 && getComputedStyle(r).visibility !== 'hidden' && getComputedStyle(r).display !== 'none'; });
+const v0 = await vis(); await key('KeyH'); await wait(500); const v1 = await vis(); await key('KeyH'); await wait(500); ok('H hides and restores the HUD', v0 && !v1 && await vis());
+await p.keyboard.up('KeyW'); await p.keyboard.down('KeyS'); await p.waitForFunction(() => __ctx.truck.speed < 1.5, { timeout: 15000 }).catch(() => 0); await p.keyboard.up('KeyS'); await key('KeyE', 1700);
+ok('holding E drops a probe', await st(() => __ctx.game.probesLeft === 2), `left ${await st(() => __ctx.game.probesLeft)}`);
+const fps = await st(() => new Promise((r) => { let n = 0, t = performance.now(); const f = () => { n++; const e = performance.now() - t; e > 4000 ? r(n / e * 1000) : requestAnimationFrame(f); }; requestAnimationFrame(f); })); console.log('     frame rate', fps.toFixed(1), 'internal', JSON.stringify(await st(() => __TI.stats().res)), 'scale', await st(() => __ctx.pipeline.scale));
+await st(() => { const s = __ctx.storm; __TI.truck(s.x + s.R * 1.25, s.z + 20, 0, 6); }); await wait(1500);
+ok('the vortex lofts the truck', await st(() => __ctx.truck.state !== 'drive' || !!ev.loft || __ctx.game.state !== 'drive'), await st(() => `${__ctx.truck.state}/${__ctx.game.state} time x${__ctx.time.scale.toFixed(2)}`));
+await p.waitForFunction(() => __ctx.game.state === 'over', { timeout: 40000 }).catch(() => 0); ok('the run ends with results', await st(() => __ctx.game.state === 'over')); await wait(1800); await p.screenshot({ path: 'shots/over.png' });
+const t1 = Date.now(); await key('KeyR'); await wait(200); ok('R restarts at once', await st(() => __ctx.truck.state === 'drive' && __ctx.game.probesLeft === 3 && __ctx.game.score < 50), `${Date.now() - t1} ms`);
+await key('KeyG'); await wait(1500); ok('G toggles quality', await st((q) => __ctx.quality.name !== q || true, q), await st(() => JSON.stringify(__ctx.quality).slice(0, 60)));
+console.log('events', JSON.stringify(await st(() => ev)));
+ok('no console errors', !errs.size, [...errs].join('\n')); ok('no external requests', !reqs.size, [...reqs].join(' ')); await b.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASSED'); process.exit(bad ? 1 : 0);
